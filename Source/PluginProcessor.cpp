@@ -162,10 +162,11 @@ void RouteToneAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     presenceSmooth.setTargetValue(parameters.getRawParameterValue("presence")->load());
 
     const double osRate = currentSampleRate * 4.0;
-    const float bassDb = bassSmooth.getNextValue();
-    const float midDb = midSmooth.getNextValue();
-    const float trebleDb = trebleSmooth.getNextValue();
-    const float presenceDb = presenceSmooth.getNextValue();
+    const int baseSamples = buffer.getNumSamples();
+    const float bassDb = bassSmooth.skip(baseSamples);
+    const float midDb = midSmooth.skip(baseSamples);
+    const float trebleDb = trebleSmooth.skip(baseSamples);
+    const float presenceDb = presenceSmooth.skip(baseSamples);
 
     for (int c = 0; c < channels; ++c)
     {
@@ -179,24 +180,23 @@ void RouteToneAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     auto osBlock = oversampling.processSamplesUp(block);
     const size_t osSamples = osBlock.getNumSamples();
 
-    for (int c = 0; c < channels; ++c)
+    const float attack = std::exp(-1.0f / (0.0025f * float(osRate)));
+    const float release = std::exp(-1.0f / (0.085f * float(osRate)));
+    for (size_t i = 0; i < osSamples; ++i)
     {
-        float* data = osBlock.getChannelPointer(static_cast<size_t>(c));
-        for (size_t i = 0; i < osSamples; ++i)
+        const float drive = driveSmooth.getNextValue();
+        const float output = outputSmooth.getNextValue();
+        const float driveGain = std::pow(10.0f, drive * 0.12f);
+        for (int c = 0; c < channels; ++c)
         {
+            float* data = osBlock.getChannelPointer(static_cast<size_t>(c));
             const float input = inputHP[c].process(data[i]);
-            const float drive = driveSmooth.getNextValue();
-            const float output = outputSmooth.getNextValue();
-
-            const float driveGain = std::pow(10.0f, drive * 0.12f);
             const float driven = input * driveGain;
             const float stage1 = std::tanh(driven);
             const float biased = stage1 * 1.35f + 0.055f;
-            float stage2 = std::tanh(biased) - std::tanh(0.055f);
+            const float stage2 = std::tanh(biased) - std::tanh(0.055f);
 
             const float magnitude = std::abs(stage2);
-            const float attack = std::exp(-1.0f / (0.0025f * float(osRate)));
-            const float release = std::exp(-1.0f / (0.085f * float(osRate)));
             const float coefficient = magnitude > sagEnvelope[c] ? attack : release;
             sagEnvelope[c] = coefficient * sagEnvelope[c] + (1.0f - coefficient) * magnitude;
             const float sag = 1.0f / (1.0f + 0.10f * sagEnvelope[c]);
