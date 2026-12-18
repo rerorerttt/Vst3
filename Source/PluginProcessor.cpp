@@ -31,6 +31,17 @@ void RouteToneAudioProcessor::Biquad::highPass(double sr, float hz, float q)
     b0=float((1.0+c)*0.5/a0); b1=float(-(1.0+c)/a0); b2=b0;
     a1=float(-2.0*c/a0); a2=float((1.0-a)/a0);
 }
+void RouteToneAudioProcessor::Biquad::lowShelf(double sr, float hz, float gainDb)
+{
+    const double A=std::pow(10.0, gainDb/40.0), w=juce::MathConstants<double>::twoPi*hz/sr;
+    const double c=std::cos(w), s=std::sin(w), alpha=s*0.5*std::sqrt(2.0);
+    const double beta=2.0*std::sqrt(A)*alpha, a0=(A+1.0)+(A-1.0)*c+beta;
+    b0=float(A*((A+1.0)-(A-1.0)*c+beta)/a0);
+    b1=float(2.0*A*((A-1.0)-(A+1.0)*c)/a0);
+    b2=float(A*((A+1.0)-(A-1.0)*c-beta)/a0);
+    a1=float(-2.0*((A-1.0)+(A+1.0)*c)/a0);
+    a2=float(((A+1.0)+(A-1.0)*c-beta)/a0);
+}
 void RouteToneAudioProcessor::Biquad::peak(double sr, float hz, float q, float gainDb)
 {
     const double A=std::pow(10.0, gainDb/40.0), w=juce::MathConstants<double>::twoPi*hz/sr;
@@ -62,8 +73,8 @@ void RouteToneAudioProcessor::prepareToPlay(double sr, int)
     currentSampleRate=sr;
     for (int c=0;c<2;++c)
     {
-        hp[c].highPass(sr, 72.0f, 0.707f);
-        low[c].peak(sr, 190.0f, 0.75f, 0.0f);
+        hp[c].highPass(sr, c == 0 ? 72.0f : 1800.0f, 0.707f);
+        low[c].lowShelf(sr, 190.0f, 0.0f);
         mid[c].peak(sr, 1250.0f, 0.85f, 1.2f);
         cab[c].lowPass(sr, 4700.0f, 0.707f);
         hp[c].reset(); low[c].reset(); mid[c].reset(); cab[c].reset();
@@ -89,7 +100,8 @@ void RouteToneAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     const float output=dbToGain(parameters.getRawParameterValue("output")->load());
     const float pre=1.15f+drive*0.92f;
     const float norm=1.0f/std::tanh(pre*0.72f);
-    const float lowGain=dbToGain(lowDb), presenceGain=dbToGain(presenceDb);
+    const float presenceGain=dbToGain(presenceDb);
+    low[0].lowShelf(currentSampleRate, 190.0f, lowDb);
     const int delaySize=delayBuffer.getNumSamples();
 
     for (int i=0;i<samples;++i)
@@ -103,19 +115,19 @@ void RouteToneAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         delayWrite=(delayWrite+1)%delaySize;
 
         float x=hp[0].process(mono);
-        x=low[0].process(x)*lowGain;
+        x=low[0].process(x);
         // Smooth asymmetric valve-like transfer with restrained low-order saturation.
         const float driven=x*pre;
         float y=(std::tanh(driven + 0.075f*driven*driven) - std::tanh(0.0f))*norm;
         y=mid[0].process(y);
         y=cab[0].process(y);
         // Presence is a post-cab shelf-like blend, kept subtle to avoid brittle fizz.
-        const float bright=y-hp[1].process(y);
+        const float bright=hp[1].process(y);
         y += (presenceGain-1.0f)*bright*0.65f;
         y*=output;
 
-        const float wetL=y*(1.0f-width*0.12f)+dryA*width*0.10f;
-        const float wetR=y*(1.0f-width*0.12f)+dryB*width*0.10f;
+        const float wetL=y*(1.0f-width*0.22f)+dryA*width*0.22f;
+        const float wetR=y*(1.0f-width*0.22f)+dryB*width*0.22f;
         buffer.setSample(0,i,wetL);
         if (channels>1) buffer.setSample(1,i,wetR);
     }
