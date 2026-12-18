@@ -3,7 +3,7 @@ name: Build RouteTone VST3
 on:
   workflow_dispatch:
   push:
-    branches: [di-matched-amp-v1]
+    branches: [neural-amp-5150-v1]
 
 jobs:
   build:
