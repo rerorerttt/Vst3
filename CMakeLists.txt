@@ -56,6 +56,8 @@ juce_add_binary_data(CabinetIRData
     Resources/IR/cab_2x12_closed.wav
     Resources/IR/cab_4x12_straight.wav
     Resources/IR/cab_4x12_slant.wav
+    Resources/Models/NOTICE.md
+    Resources/Models/COPYING
     "${NAM_MODEL_FILE}")
 
 juce_add_plugin(RouteTone
