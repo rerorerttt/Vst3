@@ -1,6 +1,9 @@
 #pragma once
 #include <JuceHeader.h>
 #include <juce_dsp/juce_dsp.h>
+#include <NAM/get_dsp.h>
+#include <memory>
+#include <vector>
 
 class RouteToneAudioProcessor final : public juce::AudioProcessor
 {
@@ -35,8 +38,6 @@ private:
     {
         float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
         float z1 = 0.0f, z2 = 0.0f;
-        void lowPass(double sr, float hz, float q);
-        void highPass(double sr, float hz, float q);
         void lowShelf(double sr, float hz, float gainDb);
         void peak(double sr, float hz, float q, float gainDb);
         void highShelf(double sr, float hz, float gainDb);
@@ -46,15 +47,17 @@ private:
 
     void loadCabinet(int index);
 
-    Biquad inputHP[2], stageHP[2][3], stageLP[2][3];
-    Biquad bass[2], mid[2], treble[2], presence[2], powerLow[2], powerHigh[2];
-    juce::dsp::Oversampling<float> oversampling;
+    // Independent mono instances keep the neural model state isolated per channel.
+    std::unique_ptr<nam::DSP> ampModel[2];
+    std::vector<NAM_SAMPLE> modelInput[2], modelOutput[2];
+    int modelBlockCapacity = 0;
+    bool modelReady = false;
+
+    Biquad bass[2], mid[2], treble[2], presence[2];
     juce::dsp::Convolution cabinet;
     juce::SmoothedValue<float> driveSmooth, outputSmooth;
     juce::SmoothedValue<float> bassSmooth, midSmooth, trebleSmooth, presenceSmooth;
-    float sagEnvelope[2] = { 0.0f, 0.0f };
     int activeCabinet = -1;
-    double currentSampleRate = 44100.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RouteToneAudioProcessor)
 };
