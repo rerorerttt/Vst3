@@ -32,3 +32,5 @@ jobs:
           name: RouteTone-VST3-Windows-x64
           path: build/**/*.vst3/**
           if-no-files-found: error
+
+# Neural Amp Modeler build verification.
