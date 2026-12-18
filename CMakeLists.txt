@@ -33,7 +33,7 @@ endif()
 set(NAM_MODEL_FILE "${CMAKE_CURRENT_BINARY_DIR}/Resources/Models/HighGain5150.nam")
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Resources/Models")
 file(DOWNLOAD
-  "https://raw.githubusercontent.com/pelennor2170/NAM_models/main/Helga%20B%205150%20BlockLetter%20-%20NoBoost.nam"
+  "https://raw.githubusercontent.com/pelennor2170/NAM_models/944ca6718581c60cc5365586d2f378d740e181f3/Helga%20B%205150%20BlockLetter%20-%20NoBoost.nam"
   "${NAM_MODEL_FILE}"
   STATUS NAM_MODEL_DOWNLOAD_STATUS
   TLS_VERIFY ON)
