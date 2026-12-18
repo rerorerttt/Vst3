@@ -34,3 +34,4 @@ jobs:
           if-no-files-found: error
 
 # Neural Amp Modeler build verification.
+# CI dependency source mirror: GitHub.
