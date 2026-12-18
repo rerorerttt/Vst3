@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include <cmath>
+#include <vector>
 
 namespace
 {
@@ -7,145 +8,230 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
 {
     using Float = juce::AudioParameterFloat;
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
-    p.push_back(std::make_unique<Float>("drive", "Drive", juce::NormalisableRange<float>(1.0f, 10.0f, 0.01f), 5.2f));
-    p.push_back(std::make_unique<Float>("low", "Low", juce::NormalisableRange<float>(-6.0f, 6.0f, 0.1f), 0.0f));
-    p.push_back(std::make_unique<Float>("presence", "Presence", juce::NormalisableRange<float>(-6.0f, 6.0f, 0.1f), -1.5f));
-    p.push_back(std::make_unique<Float>("width", "Width", juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 72.0f));
-    p.push_back(std::make_unique<Float>("output", "Output", juce::NormalisableRange<float>(-18.0f, 6.0f, 0.1f), -4.0f));
+    p.push_back(std::make_unique<Float>("drive", "Drive", juce::NormalisableRange<float>(1.0f, 10.0f, 0.01f), 4.5f));
+    p.push_back(std::make_unique<Float>("low", "Bass", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
+    p.push_back(std::make_unique<Float>("mid", "Mid", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 2.0f));
+    p.push_back(std::make_unique<Float>("treble", "Treble", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 4.0f));
+    p.push_back(std::make_unique<Float>("presence", "Presence", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 2.0f));
+    p.push_back(std::make_unique<Float>("output", "Output", juce::NormalisableRange<float>(-24.0f, 6.0f, 0.1f), -6.0f));
     return { p.begin(), p.end() };
 }
+
 inline float dbToGain(float db) { return std::pow(10.0f, db / 20.0f); }
 }
 
 void RouteToneAudioProcessor::Biquad::lowPass(double sr, float hz, float q)
 {
-    const double w=juce::MathConstants<double>::twoPi*hz/sr, c=std::cos(w), a=std::sin(w)/(2.0*q);
-    const double a0=1.0+a;
-    b0=float((1.0-c)*0.5/a0); b1=float((1.0-c)/a0); b2=b0;
-    a1=float(-2.0*c/a0); a2=float((1.0-a)/a0);
+    const double w = juce::MathConstants<double>::twoPi * hz / sr;
+    const double c = std::cos(w), a = std::sin(w) / (2.0 * q), a0 = 1.0 + a;
+    b0 = float((1.0 - c) * 0.5 / a0);
+    b1 = float((1.0 - c) / a0);
+    b2 = b0;
+    a1 = float(-2.0 * c / a0);
+    a2 = float((1.0 - a) / a0);
 }
+
 void RouteToneAudioProcessor::Biquad::highPass(double sr, float hz, float q)
 {
-    const double w=juce::MathConstants<double>::twoPi*hz/sr, c=std::cos(w), a=std::sin(w)/(2.0*q);
-    const double a0=1.0+a;
-    b0=float((1.0+c)*0.5/a0); b1=float(-(1.0+c)/a0); b2=b0;
-    a1=float(-2.0*c/a0); a2=float((1.0-a)/a0);
+    const double w = juce::MathConstants<double>::twoPi * hz / sr;
+    const double c = std::cos(w), a = std::sin(w) / (2.0 * q), a0 = 1.0 + a;
+    b0 = float((1.0 + c) * 0.5 / a0);
+    b1 = float(-(1.0 + c) / a0);
+    b2 = b0;
+    a1 = float(-2.0 * c / a0);
+    a2 = float((1.0 - a) / a0);
 }
+
 void RouteToneAudioProcessor::Biquad::lowShelf(double sr, float hz, float gainDb)
 {
-    const double A=std::pow(10.0, gainDb/40.0), w=juce::MathConstants<double>::twoPi*hz/sr;
-    const double c=std::cos(w), s=std::sin(w), alpha=s*0.5*std::sqrt(2.0);
-    const double beta=2.0*std::sqrt(A)*alpha, a0=(A+1.0)+(A-1.0)*c+beta;
-    b0=float(A*((A+1.0)-(A-1.0)*c+beta)/a0);
-    b1=float(2.0*A*((A-1.0)-(A+1.0)*c)/a0);
-    b2=float(A*((A+1.0)-(A-1.0)*c-beta)/a0);
-    a1=float(-2.0*((A-1.0)+(A+1.0)*c)/a0);
-    a2=float(((A+1.0)+(A-1.0)*c-beta)/a0);
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double w = juce::MathConstants<double>::twoPi * hz / sr;
+    const double c = std::cos(w), s = std::sin(w);
+    const double alpha = s * 0.5 * std::sqrt(2.0);
+    const double beta = 2.0 * std::sqrt(A) * alpha;
+    const double a0 = (A + 1.0) + (A - 1.0) * c + beta;
+    b0 = float(A * ((A + 1.0) - (A - 1.0) * c + beta) / a0);
+    b1 = float(2.0 * A * ((A - 1.0) - (A + 1.0) * c) / a0);
+    b2 = float(A * ((A + 1.0) - (A - 1.0) * c - beta) / a0);
+    a1 = float(-2.0 * ((A - 1.0) + (A + 1.0) * c) / a0);
+    a2 = float(((A + 1.0) + (A - 1.0) * c - beta) / a0);
 }
+
 void RouteToneAudioProcessor::Biquad::peak(double sr, float hz, float q, float gainDb)
 {
-    const double A=std::pow(10.0, gainDb/40.0), w=juce::MathConstants<double>::twoPi*hz/sr;
-    const double c=std::cos(w), alpha=std::sin(w)/(2.0*q), a0=1.0+alpha/A;
-    b0=float((1.0+alpha*A)/a0); b1=float((-2.0*c)/a0); b2=float((1.0-alpha*A)/a0);
-    a1=float((-2.0*c)/a0); a2=float((1.0-alpha/A)/a0);
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double w = juce::MathConstants<double>::twoPi * hz / sr;
+    const double c = std::cos(w), alpha = std::sin(w) / (2.0 * q), a0 = 1.0 + alpha / A;
+    b0 = float((1.0 + alpha * A) / a0);
+    b1 = float((-2.0 * c) / a0);
+    b2 = float((1.0 - alpha * A) / a0);
+    a1 = float((-2.0 * c) / a0);
+    a2 = float((1.0 - alpha / A) / a0);
 }
+
+void RouteToneAudioProcessor::Biquad::highShelf(double sr, float hz, float gainDb)
+{
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double w = juce::MathConstants<double>::twoPi * hz / sr;
+    const double c = std::cos(w), s = std::sin(w);
+    const double alpha = s * 0.5 * std::sqrt(2.0);
+    const double beta = 2.0 * std::sqrt(A) * alpha;
+    const double a0 = (A + 1.0) - (A - 1.0) * c + beta;
+    b0 = float(A * ((A + 1.0) + (A - 1.0) * c + beta) / a0);
+    b1 = float(-2.0 * A * ((A - 1.0) + (A + 1.0) * c) / a0);
+    b2 = float(A * ((A + 1.0) + (A - 1.0) * c - beta) / a0);
+    a1 = float(2.0 * ((A - 1.0) - (A + 1.0) * c) / a0);
+    a2 = float(((A + 1.0) - (A - 1.0) * c - beta) / a0);
+}
+
 float RouteToneAudioProcessor::Biquad::process(float x)
 {
-    const float y=b0*x+z1;
-    z1=b1*x-a1*y+z2; z2=b2*x-a2*y;
+    const float y = b0 * x + z1;
+    z1 = b1 * x - a1 * y + z2;
+    z2 = b2 * x - a2 * y;
     return y;
 }
 
 RouteToneAudioProcessor::RouteToneAudioProcessor()
-: AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true)
-                                  .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-  parameters(*this, nullptr, "PARAMETERS", makeParameters())
+    : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true)
+                                      .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      parameters(*this, nullptr, "PARAMETERS", makeParameters()),
+      oversampling(2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true)
 {
 }
+
 bool RouteToneAudioProcessor::isBusesLayoutSupported(const BusesLayout& l) const
 {
-    const auto out=l.getMainOutputChannelSet();
-    return (out==juce::AudioChannelSet::mono() || out==juce::AudioChannelSet::stereo())
-        && out==l.getMainInputChannelSet();
+    const auto out = l.getMainOutputChannelSet();
+    return (out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo())
+        && out == l.getMainInputChannelSet();
 }
-void RouteToneAudioProcessor::prepareToPlay(double sr, int)
+
+void RouteToneAudioProcessor::prepareToPlay(double sr, int samplesPerBlock)
 {
-    currentSampleRate=sr;
-    for (int c=0;c<2;++c)
+    currentSampleRate = sr;
+    oversampling.reset();
+    oversampling.initProcessing(static_cast<size_t>(juce::jmax(1, samplesPerBlock)));
+    setLatencySamples(juce::roundToInt(oversampling.getLatencyInSamples()));
+
+    const double osRate = sr * 4.0;
+    for (int c = 0; c < 2; ++c)
     {
-        hp[c].highPass(sr, c == 0 ? 72.0f : 1800.0f, 0.707f);
-        low[c].lowShelf(sr, 190.0f, 0.0f);
-        mid[c].peak(sr, 1250.0f, 0.85f, 1.2f);
-        cab[c].lowPass(sr, 4700.0f, 0.707f);
-        hp[c].reset(); low[c].reset(); mid[c].reset(); cab[c].reset();
+        inputHP[c].highPass(osRate, 72.0f, 0.707f);
+        bass[c].lowShelf(osRate, 120.0f, 0.0f);
+        mid[c].peak(osRate, 850.0f, 0.8f, 0.0f);
+        treble[c].highShelf(osRate, 3200.0f, 0.0f);
+        presence[c].peak(osRate, 4300.0f, 1.1f, 0.0f);
+        cabLP[c].lowPass(osRate, 7600.0f, 0.707f);
+        inputHP[c].reset(); bass[c].reset(); mid[c].reset();
+        treble[c].reset(); presence[c].reset(); cabLP[c].reset();
+        sagEnvelope[c] = 0.0f;
     }
-    const int n=juce::jmax(32, int(sr*0.025));
-    delayBuffer.setSize(2,n);
-    delayBuffer.clear();
-    delayWrite=0;
-    delayA=juce::jlimit(1,n-1,int(sr*0.0067));
-    delayB=juce::jlimit(1,n-1,int(sr*0.0103));
+
+    driveSmooth.reset(osRate, 0.025);
+    outputSmooth.reset(osRate, 0.025);
+    bassSmooth.reset(sr, 0.035);
+    midSmooth.reset(sr, 0.035);
+    trebleSmooth.reset(sr, 0.035);
+    presenceSmooth.reset(sr, 0.035);
+    driveSmooth.setCurrentAndTargetValue(parameters.getRawParameterValue("drive")->load());
+    outputSmooth.setCurrentAndTargetValue(dbToGain(parameters.getRawParameterValue("output")->load()));
+    bassSmooth.setCurrentAndTargetValue(parameters.getRawParameterValue("low")->load());
+    midSmooth.setCurrentAndTargetValue(parameters.getRawParameterValue("mid")->load());
+    trebleSmooth.setCurrentAndTargetValue(parameters.getRawParameterValue("treble")->load());
+    presenceSmooth.setCurrentAndTargetValue(parameters.getRawParameterValue("presence")->load());
 }
-void RouteToneAudioProcessor::releaseResources() { delayBuffer.setSize(0,0); }
+
+void RouteToneAudioProcessor::releaseResources()
+{
+    oversampling.reset();
+}
 
 void RouteToneAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
-    const int channels=buffer.getNumChannels(), samples=buffer.getNumSamples();
-    if (channels==0) return;
-    const float drive=parameters.getRawParameterValue("drive")->load();
-    const float lowDb=parameters.getRawParameterValue("low")->load();
-    const float presenceDb=parameters.getRawParameterValue("presence")->load();
-    const float width=parameters.getRawParameterValue("width")->load()*0.01f;
-    const float output=dbToGain(parameters.getRawParameterValue("output")->load());
-    const float pre=1.15f+drive*0.92f;
-    const float norm=1.0f/std::tanh(pre*0.72f);
-    const float presenceGain=dbToGain(presenceDb);
-    low[0].lowShelf(currentSampleRate, 190.0f, lowDb);
-    const int delaySize=delayBuffer.getNumSamples();
+    const int channels = juce::jmin(2, buffer.getNumChannels());
+    if (channels == 0)
+        return;
 
-    for (int i=0;i<samples;++i)
+    driveSmooth.setTargetValue(parameters.getRawParameterValue("drive")->load());
+    outputSmooth.setTargetValue(dbToGain(parameters.getRawParameterValue("output")->load()));
+    bassSmooth.setTargetValue(parameters.getRawParameterValue("low")->load());
+    midSmooth.setTargetValue(parameters.getRawParameterValue("mid")->load());
+    trebleSmooth.setTargetValue(parameters.getRawParameterValue("treble")->load());
+    presenceSmooth.setTargetValue(parameters.getRawParameterValue("presence")->load());
+
+    const double osRate = currentSampleRate * 4.0;
+    const float bassDb = bassSmooth.getNextValue();
+    const float midDb = midSmooth.getNextValue();
+    const float trebleDb = trebleSmooth.getNextValue();
+    const float presenceDb = presenceSmooth.getNextValue();
+
+    for (int c = 0; c < channels; ++c)
     {
-        float inL=buffer.getSample(0,i), inR=channels>1?buffer.getSample(1,i):inL;
-        const float mono=0.5f*(inL+inR);
-        const float dryA=delayBuffer.getSample(0,(delayWrite-delayA+delaySize)%delaySize);
-        const float dryB=delayBuffer.getSample(1,(delayWrite-delayB+delaySize)%delaySize);
-        delayBuffer.setSample(0,delayWrite,mono);
-        delayBuffer.setSample(1,delayWrite,mono);
-        delayWrite=(delayWrite+1)%delaySize;
-
-        float x=hp[0].process(mono);
-        x=low[0].process(x);
-        // Smooth asymmetric valve-like transfer with restrained low-order saturation.
-        const float driven=x*pre;
-        float y=(std::tanh(driven + 0.075f*driven*driven) - std::tanh(0.0f))*norm;
-        y=mid[0].process(y);
-        y=cab[0].process(y);
-        // Presence is a post-cab shelf-like blend, kept subtle to avoid brittle fizz.
-        const float bright=hp[1].process(y);
-        y += (presenceGain-1.0f)*bright*0.65f;
-        y*=output;
-
-        const float wetL=y*(1.0f-width*0.22f)+dryA*width*0.22f;
-        const float wetR=y*(1.0f-width*0.22f)+dryB*width*0.22f;
-        buffer.setSample(0,i,wetL);
-        if (channels>1) buffer.setSample(1,i,wetR);
+        bass[c].lowShelf(osRate, 120.0f, bassDb);
+        mid[c].peak(osRate, 850.0f, 0.8f, midDb);
+        treble[c].highShelf(osRate, 3200.0f, trebleDb);
+        presence[c].peak(osRate, 4300.0f, 1.1f, presenceDb);
     }
+
+    juce::dsp::AudioBlock<float> block(buffer);
+    auto osBlock = oversampling.processSamplesUp(block);
+    const size_t osSamples = osBlock.getNumSamples();
+
+    for (int c = 0; c < channels; ++c)
+    {
+        float* data = osBlock.getChannelPointer(static_cast<size_t>(c));
+        for (size_t i = 0; i < osSamples; ++i)
+        {
+            const float input = inputHP[c].process(data[i]);
+            const float drive = driveSmooth.getNextValue();
+            const float output = outputSmooth.getNextValue();
+
+            const float driveGain = std::pow(10.0f, drive * 0.12f);
+            const float driven = input * driveGain;
+            const float stage1 = std::tanh(driven);
+            const float biased = stage1 * 1.35f + 0.055f;
+            float stage2 = std::tanh(biased) - std::tanh(0.055f);
+
+            const float magnitude = std::abs(stage2);
+            const float attack = std::exp(-1.0f / (0.0025f * float(osRate)));
+            const float release = std::exp(-1.0f / (0.085f * float(osRate)));
+            const float coefficient = magnitude > sagEnvelope[c] ? attack : release;
+            sagEnvelope[c] = coefficient * sagEnvelope[c] + (1.0f - coefficient) * magnitude;
+            const float sag = 1.0f / (1.0f + 0.10f * sagEnvelope[c]);
+
+            float y = stage2 * sag;
+            y = bass[c].process(y);
+            y = mid[c].process(y);
+            y = treble[c].process(y);
+            y = presence[c].process(y);
+            y = cabLP[c].process(y);
+            data[i] = y * output;
+        }
+    }
+
+    oversampling.processSamplesDown(block);
 }
+
 juce::AudioProcessorEditor* RouteToneAudioProcessor::createEditor()
 {
     return new juce::GenericAudioProcessorEditor(*this);
 }
+
 void RouteToneAudioProcessor::getStateInformation(juce::MemoryBlock& dest)
 {
-    if (auto xml=parameters.copyState().createXml()) copyXmlToBinary(*xml,dest);
+    if (auto xml = parameters.copyState().createXml())
+        copyXmlToBinary(*xml, dest);
 }
+
 void RouteToneAudioProcessor::setStateInformation(const void* data, int size)
 {
-    if (auto xml=getXmlFromBinary(data,size))
+    if (auto xml = getXmlFromBinary(data, size))
         if (xml->hasTagName(parameters.state.getType()))
             parameters.replaceState(juce::ValueTree::fromXml(*xml));
 }
+
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new RouteToneAudioProcessor();
