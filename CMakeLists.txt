@@ -11,7 +11,7 @@ FetchContent_MakeAvailable(JUCE)
 
 # Neural Amp Modeler Core: real captured amplifier response, not a waveshaper approximation.
 FetchContent_Declare(Eigen
-  URL https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.gz)
+  URL https://github.com/eigenteam/eigen-git-mirror/archive/refs/tags/3.3.7.tar.gz)
 FetchContent_GetProperties(Eigen)
 if(NOT eigen_POPULATED)
   FetchContent_Populate(Eigen)
