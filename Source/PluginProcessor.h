@@ -19,7 +19,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return 0.25; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram(int) override {}
@@ -35,7 +35,6 @@ private:
     {
         float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
         float z1 = 0.0f, z2 = 0.0f;
-
         void lowPass(double sr, float hz, float q);
         void highPass(double sr, float hz, float q);
         void lowShelf(double sr, float hz, float gainDb);
@@ -45,11 +44,16 @@ private:
         void reset() { z1 = z2 = 0.0f; }
     };
 
-    Biquad inputHP[2], bass[2], mid[2], treble[2], presence[2], cabLP[2];
+    void loadCabinet(int index);
+
+    Biquad inputHP[2], stageHP[2][3], stageLP[2][3];
+    Biquad bass[2], mid[2], treble[2], presence[2], powerLow[2], powerHigh[2];
     juce::dsp::Oversampling<float> oversampling;
+    juce::dsp::Convolution cabinet;
     juce::SmoothedValue<float> driveSmooth, outputSmooth;
     juce::SmoothedValue<float> bassSmooth, midSmooth, trebleSmooth, presenceSmooth;
     float sagEnvelope[2] = { 0.0f, 0.0f };
+    int activeCabinet = -1;
     double currentSampleRate = 44100.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RouteToneAudioProcessor)

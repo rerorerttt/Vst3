@@ -8,6 +8,14 @@ FetchContent_Declare(JUCE
   GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(JUCE)
 
+juce_add_binary_data(CabinetIRData
+  NAMESPACE BinaryData
+  SOURCES
+    Resources/IR/1x12_open.wav
+    Resources/IR/2x12_closed.wav
+    Resources/IR/4x12_straight.wav
+    Resources/IR/4x12_slant.wav)
+
 juce_add_plugin(RouteTone
   COMPANY_NAME "RouteTone Audio"
   BUNDLE_ID "audio.routetone.amp"
@@ -32,6 +40,7 @@ target_compile_definitions(RouteTone PUBLIC
   JUCE_USE_CURL=0
   JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(RouteTone PRIVATE
+  CabinetIRData
   juce::juce_audio_utils
   juce::juce_dsp
   PUBLIC juce::juce_recommended_config_flags
