@@ -11,10 +11,10 @@ FetchContent_MakeAvailable(JUCE)
 juce_add_binary_data(CabinetIRData
   NAMESPACE BinaryData
   SOURCES
-    Resources/IR/1x12_open.wav
-    Resources/IR/2x12_closed.wav
-    Resources/IR/4x12_straight.wav
-    Resources/IR/4x12_slant.wav)
+    Resources/IR/cab_1x12_open.wav
+    Resources/IR/cab_2x12_closed.wav
+    Resources/IR/cab_4x12_straight.wav
+    Resources/IR/cab_4x12_slant.wav)
 
 juce_add_plugin(RouteTone
   COMPANY_NAME "RouteTone Audio"

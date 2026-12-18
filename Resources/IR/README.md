@@ -1,0 +1,1 @@
+Cabinet impulse responses are from the “650 Assorted Cabinet Impulses” collection (musical-artifacts.com/artifacts/252), released into the public domain by contributor zoyd. The bundled 1x12, 2x12, 4x12 straight and 4x12 slant WAV files are embedded in the plugin at build time.

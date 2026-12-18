@@ -102,13 +102,13 @@ void RouteToneAudioProcessor::loadCabinet(int index)
     using Conv = juce::dsp::Convolution;
     switch (juce::jlimit(0, 3, index))
     {
-        case 0: cabinet.loadImpulseResponse(BinaryData::1x12_open_wav, BinaryData::1x12_open_wavSize,
+        case 0: cabinet.loadImpulseResponse(BinaryData::cab_1x12_open_wav, BinaryData::cab_1x12_open_wavSize,
                     Conv::Stereo::yes, Conv::Trim::yes, 0, Conv::Normalise::yes); break;
-        case 1: cabinet.loadImpulseResponse(BinaryData::2x12_closed_wav, BinaryData::2x12_closed_wavSize,
+        case 1: cabinet.loadImpulseResponse(BinaryData::cab_2x12_closed_wav, BinaryData::cab_2x12_closed_wavSize,
                     Conv::Stereo::yes, Conv::Trim::yes, 0, Conv::Normalise::yes); break;
-        case 2: cabinet.loadImpulseResponse(BinaryData::4x12_straight_wav, BinaryData::4x12_straight_wavSize,
+        case 2: cabinet.loadImpulseResponse(BinaryData::cab_4x12_straight_wav, BinaryData::cab_4x12_straight_wavSize,
                     Conv::Stereo::yes, Conv::Trim::yes, 0, Conv::Normalise::yes); break;
-        default: cabinet.loadImpulseResponse(BinaryData::4x12_slant_wav, BinaryData::4x12_slant_wavSize,
+        default: cabinet.loadImpulseResponse(BinaryData::cab_4x12_slant_wav, BinaryData::cab_4x12_slant_wavSize,
                     Conv::Stereo::yes, Conv::Trim::yes, 0, Conv::Normalise::yes); break;
     }
     activeCabinet = index;
@@ -144,7 +144,7 @@ void RouteToneAudioProcessor::prepareToPlay(double sr, int samplesPerBlock)
         sagEnvelope[c] = 0.0f;
     }
 
-    driveSmooth.reset(osRate, 0.025); outputSmooth.reset(sr, 0.025);
+    driveSmooth.reset(osRate, 0.025); outputSmooth.reset(osRate, 0.025);
     bassSmooth.reset(sr, 0.035); midSmooth.reset(sr, 0.035);
     trebleSmooth.reset(sr, 0.035); presenceSmooth.reset(sr, 0.035);
     driveSmooth.setCurrentAndTargetValue(parameters.getRawParameterValue("drive")->load());
