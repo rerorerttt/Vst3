@@ -166,6 +166,7 @@ void RouteToneAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     juce::ScopedNoDenormals noDenormals;
     const int channels = juce::jmin(2, buffer.getNumChannels());
     const int totalSamples = buffer.getNumSamples();
+    const double sr = getSampleRate();
     if (channels == 0 || !modelReady)
         return;
 
@@ -209,6 +210,24 @@ void RouteToneAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         for (int c = 0; c < channels; ++c)
         {
             bass[c].lowShelf(sr, 110.0f, bassDb);
+            mid[c].peak(sr, 750.0f, 0.9f, midDb);
+            treble[c].highShelf(sr, 3400.0f, trebleDb);
+            presence[c].peak(sr, 4300.0f, 1.0f, presenceDb);
+        }
+
+        for (int i = 0; i < count; ++i)
+        {
+            const float master = outputSmooth.getNextValue();
+            for (int c = 0; c < channels; ++c)
+            {
+                auto* destination = buffer.getWritePointer(c) + offset;
+                float sample = destination[i];
+                sample = bass[c].process(sample);
+                sample = mid[c].process(sample);
+                sample = treble[c].process(sample);
+                sample = presence[c].process(sample);
+                destination[i] = sample * master;
+            }
         }
 
         offset += count;
