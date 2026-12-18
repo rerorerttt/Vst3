@@ -24,22 +24,11 @@ if(NOT namcore_POPULATED)
   FetchContent_Populate(NAMCore)
 endif()
 
-# A real 5150 Block Letter high-gain amp capture. The capture is GPL-3.0
-# licensed by its upstream collection; its notice is shipped with the plugin.
-set(NAM_MODEL_FILE "${CMAKE_CURRENT_BINARY_DIR}/Resources/Models/HighGain5150.nam")
-file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Resources/Models")
-file(DOWNLOAD
-  "https://raw.githubusercontent.com/pelennor2170/NAM_models/944ca6718581c60cc5365586d2f378d740e181f3/Helga%20B%205150%20BlockLetter%20-%20NoBoost.nam"
-  "${NAM_MODEL_FILE}"
-  STATUS NAM_MODEL_DOWNLOAD_STATUS
-  TLS_VERIFY ON)
-list(GET NAM_MODEL_DOWNLOAD_STATUS 0 NAM_MODEL_DOWNLOAD_CODE)
-if(NOT NAM_MODEL_DOWNLOAD_CODE EQUAL 0)
-  message(FATAL_ERROR "Could not download the 5150 NAM capture: ${NAM_MODEL_DOWNLOAD_STATUS}")
-endif()
+# A pinned 5150 Block Letter high-gain amp capture is bundled with its GPL-3.0 notice.
+set(NAM_MODEL_FILE "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Models/HighGain5150.nam")
 file(SIZE "${NAM_MODEL_FILE}" NAM_MODEL_SIZE)
 if(NAM_MODEL_SIZE LESS 100000)
-  message(FATAL_ERROR "The downloaded 5150 NAM capture is incomplete.")
+  message(FATAL_ERROR "The bundled 5150 NAM capture is incomplete.")
 endif()
 
 file(GLOB_RECURSE NAM_CORE_SOURCES CONFIGURE_DEPENDS
