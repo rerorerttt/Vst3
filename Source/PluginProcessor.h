@@ -35,6 +35,7 @@ private:
         float b0=1, b1=0, b2=0, a1=0, a2=0, z1=0, z2=0;
         void lowPass(double sr, float hz, float q);
         void highPass(double sr, float hz, float q);
+        void lowShelf(double sr, float hz, float gainDb);
         void peak(double sr, float hz, float q, float gainDb);
         float process(float x);
         void reset() { z1=z2=0; }
