@@ -1,0 +1,34 @@
+name: Build RouteTone VST3
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [di-matched-amp-v1]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+      - name: Build VST3
+        run: cmake --build build --config Release --target RouteTone_VST3 --parallel
+      - name: Verify VST3 bundle
+        shell: pwsh
+        run: |
+          $plugin = Get-ChildItem -Path build -Directory -Filter "RouteTone.vst3" -Recurse | Select-Object -First 1
+          if (-not $plugin) { throw "RouteTone.vst3 bundle not found" }
+          $module = Get-ChildItem -Path $plugin.FullName -Filter "*.vst3" -Recurse | Select-Object -First 1
+          if (-not $module) { throw "VST3 module binary not found" }
+          Write-Host "Verified bundle: $($plugin.FullName)"
+          Write-Host "Verified module: $($module.FullName)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RouteTone-VST3-Windows-x64
+          path: build/**/*.vst3/**
+          if-no-files-found: error
