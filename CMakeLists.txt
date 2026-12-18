@@ -54,6 +54,8 @@ juce_add_binary_data(CabinetIRData
     Resources/IR/cab_4x12_slant.wav
     Resources/Models/NOTICE.md
     Resources/Models/COPYING
+    Resources/Models/NAMCore-LICENSE
+    Resources/Models/Eigen-LICENSE
     "${NAM_MODEL_FILE}")
 
 juce_add_plugin(RouteTone
