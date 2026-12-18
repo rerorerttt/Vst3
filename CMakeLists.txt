@@ -11,18 +11,14 @@ FetchContent_MakeAvailable(JUCE)
 
 # Neural Amp Modeler Core: real captured amplifier response, not a waveshaper approximation.
 FetchContent_Declare(Eigen
-  GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
-  GIT_TAG 3.4.0
-  GIT_SHALLOW TRUE)
+  URL https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.gz)
 FetchContent_GetProperties(Eigen)
 if(NOT eigen_POPULATED)
   FetchContent_Populate(Eigen)
 endif()
 
 FetchContent_Declare(NAMCore
-  GIT_REPOSITORY https://github.com/sdatkinson/NeuralAmpModelerCore.git
-  GIT_TAG c52bc01c510fefeb466b674a6f4441719f690177
-  GIT_SHALLOW FALSE)
+  URL https://codeload.github.com/sdatkinson/NeuralAmpModelerCore/tar.gz/c52bc01c510fefeb466b674a6f4441719f690177)
 FetchContent_GetProperties(NAMCore)
 if(NOT namcore_POPULATED)
   FetchContent_Populate(NAMCore)
